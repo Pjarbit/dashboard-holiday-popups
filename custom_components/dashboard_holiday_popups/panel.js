@@ -1,8 +1,8 @@
-/* Dashboard Holiday Popups settings panel  pja v1.0.10
+/* Dashboard Holiday Popups settings panel  pja v1.0.12
    Plain web component (no external library). Same dark look as the Advanced Group Sensor panel. */
 (() => {
   'use strict';
-  const VERSION = '1.0.10'; // pja v1.0.10
+  const VERSION = '1.0.12'; // pja v1.0.12
   const DOMAIN = 'dashboard_holiday_popups';
   const ELEMENT = 'dashboard-holiday-popups-panel';
   if (customElements.get(ELEMENT)) return;
@@ -197,7 +197,8 @@
       message_template: '', label: { enabled: false, position: 'above', font_size: 20, color: '#111111', background: '#ffffff' },
     };
     if (kind === 'floater') Object.assign(base, {
-      path: 'bottom_straight', speed: 80, direction: 'both', drag_off: { enabled: true, action: 'delay', away_seconds: 60 },
+      path: 'bottom_straight', speed: 80, direction: 'both', wait_offscreen: { value: 0, unit: 'seconds' },
+      drag_off: { enabled: true, action: 'delay', away_seconds: 60 },
       motion: 'drift', wave_shape: 'sine', amplitude_px: 60, period_seconds: 4, peaks: 2, anchor: 'center',
     });
     if (kind === 'popup') Object.assign(base, {
@@ -731,6 +732,8 @@
           + `<div class="field"><label>Stay near (position on screen)</label>${this._anchorGrid('anchor', d.anchor)}</div>` : ''}
         ${!(motionRel && d.motion !== 'drift') ? this._f('Speed (pixels per second)', 'speed', 'number', { min: 5, max: 600 }) : ''}
         ${(d.path !== 'free_float') ? this._f('Direction', 'direction', 'select', { options: [['both', 'Back and forth'], ['left_to_right', 'Left to right only'], ['right_to_left', 'Right to left only']] }) : ''}
+        ${(d.path !== 'free_float') ? `<div class="row2">${this._f('Wait off the screen after each pass', 'wait_offscreen.value', 'number', { min: 0 })}${this._f('Unit', 'wait_offscreen.unit', 'select', { options: [['seconds', 'seconds'], ['minutes', 'minutes']] })}</div>
+        <div class="hint">0 = it turns around and comes straight back. Otherwise it leaves the screen, waits, then comes back from the side it left.</div>` : ''}
         ${this._pushFields('Can be pushed off the screen with a finger')}
         <div class="hint">One image is used for both directions; it is flipped when the character turns around.</div>
       </div></div>`;

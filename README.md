@@ -283,6 +283,10 @@ tap_action:
   action: toggle
 ```
 
+### Waiting off the screen
+
+A character on a walking or curved path leaves the screen at the end of each pass. **Wait off the screen after each pass** (a number plus seconds or minutes) sets how long it stays away before it comes back. With **Back and forth** it comes back from the side it left and walks the other way, so a Santa set to 6 seconds goes off the right, waits, returns heading left, goes off the left, waits, and returns heading right. With a single direction it waits after each pass and starts again from the same side. The default is 0, which turns it around and sends it straight back. Characters that float freely or stay in place never leave the screen, so this setting does not apply to them.
+
 ### Pushing things aside
 
 Characters and popups each have a **When pushed away** setting:

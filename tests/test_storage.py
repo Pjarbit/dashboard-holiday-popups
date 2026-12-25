@@ -313,3 +313,12 @@ def test_popup_can_come_from_two_opposite_edges():
     for anchor in ("left_right", "top_bottom", "random", "left"):
         assert normalize_item({"kind": "popup", "name": "p", "anchor": anchor}, None, 1)["anchor"] == anchor
     assert normalize_item({"kind": "popup", "name": "p", "anchor": "diagonal"}, None, 1)["anchor"] == "bottom"
+
+
+def test_floater_wait_offscreen_defaults_to_zero_and_is_checked():
+    assert normalize_item({"kind": "floater", "name": "f"}, None, 1)["wait_offscreen"] == {"value": 0, "unit": "seconds"}
+    waits = normalize_item({"kind": "floater", "name": "f", "wait_offscreen": {"value": 6, "unit": "minutes"}}, None, 1)
+    assert waits["wait_offscreen"] == {"value": 6, "unit": "minutes"}
+    bad = normalize_item({"kind": "floater", "name": "f", "wait_offscreen": {"value": -3, "unit": "hours"}}, None, 1)
+    assert bad["wait_offscreen"] == {"value": 0, "unit": "seconds"}
+    assert "wait_offscreen" not in normalize_item({"kind": "popup", "name": "p"}, None, 1)

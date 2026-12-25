@@ -1,9 +1,9 @@
-/* Dashboard Holiday Popups runtime  pja v1.0.10
+/* Dashboard Holiday Popups runtime  pja v1.0.12
    Loaded on every Home Assistant page by the integration. Decides per page whether to draw
    anything, then animates floaters, popups and decorations over the dashboard. */
 (() => {
   'use strict';
-  const VERSION = '1.0.10'; // pja v1.0.10
+  const VERSION = '1.0.12'; // pja v1.0.12
   if (window.__dhpRuntime) return;
   window.__dhpRuntime = VERSION;
 
@@ -355,7 +355,7 @@
       this.H = sizeOf(item); this.W = this.H * rec.w / rec.h;
       this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.t = Math.random() * 10;
       this.dir = 1; this.flip = false;
-      this.state = 'moving'; this.awayUntil = 0;
+      this.state = 'moving'; this.awayUntil = 0; this.resumeAfterWait = false;
       this.anchorOverride = null;
       this.el = document.createElement('div');
       this.el.className = 'it' + (item.drag_off.enabled ? ' drag' : '');
@@ -380,7 +380,7 @@
 
     enter(first) {
       const it = this.item, vw = this.vw, vh = this.vh;
-      this.state = 'moving';
+      this.state = 'moving'; this.resumeAfterWait = false;
       this.el.style.display = 'block';
       if (it.path === 'bottom_straight' || it.path === 'top_straight' || it.path === 'curve_arc') {
         this.dir = it.direction === 'right_to_left' ? -1 : it.direction === 'left_to_right' ? 1 : (Math.random() < 0.5 ? 1 : -1);
@@ -419,15 +419,18 @@
     update(dt, now) {
       if (this.state === 'dragging') return;
       if (this.state === 'away') {
-        if (now >= this.awayUntil) this.enter(false);
+        if (now >= this.awayUntil) {
+          if (this.resumeAfterWait) this.resume();
+          else this.enter(false);
+        }
         return;
       }
       const it = this.item, vw = this.vw, vh = this.vh;
       this.t += dt;
       if (it.path === 'bottom_straight' || it.path === 'top_straight' || it.path === 'curve_arc') {
         this.x += this.dir * it.speed * dt;
-        if (this.dir > 0 && this.x > vw) this.turnOrWrap(1, vw);
-        else if (this.dir < 0 && this.x < -this.W) this.turnOrWrap(-1, vw);
+        if (this.dir > 0 && this.x > vw) this.turnOrWrap(1, vw, now);
+        else if (this.dir < 0 && this.x < -this.W) this.turnOrWrap(-1, vw, now);
         this.applyPathY();
         this.flip = this.dir < 0;
       } else if (it.motion === 'drift') {
@@ -457,10 +460,36 @@
       this.place();
     }
 
-    turnOrWrap(side, vw) {
+    turnOrWrap(side, vw, now) {
       const dirs = this.item.direction;
       if (dirs === 'both') { this.dir = -side; this.x = side > 0 ? vw : -this.W; }
       else { this.x = side > 0 ? -this.W : vw; }
+      // It is fully off the screen here. With a wait set, it stays away and then comes back with the
+      // direction and side chosen above (a pushed-away character does not use this; it re-enters afresh).
+      const waitMs = this.waitOffscreenMs();
+      if (waitMs > 0) {
+        this.state = 'away';
+        this.resumeAfterWait = true;
+        this.awayUntil = now + waitMs;
+        this.el.style.display = 'none';
+      }
+    }
+
+    /** The "Wait off the screen after each pass" setting in milliseconds (0 = come straight back). */
+    waitOffscreenMs() {
+      const w = this.item.wait_offscreen;
+      const value = w && Number(w.value) > 0 ? Number(w.value) : 0;
+      return value * (w && w.unit === 'minutes' ? 60000 : 1000);
+    }
+
+    /** Back on the screen after the wait: same direction and side as when it left, so it walks the other way. */
+    resume() {
+      this.resumeAfterWait = false;
+      this.state = 'moving';
+      this.el.style.display = 'block';
+      this.flip = this.dir < 0;
+      this.applyPathY();
+      this.place();
     }
 
     place() {
@@ -509,6 +538,7 @@
     }
 
     hideFor(seconds, now) {
+      this.resumeAfterWait = false;
       this.state = 'away';
       this.awayUntil = now + seconds * 1000;
       this.el.style.display = 'none';

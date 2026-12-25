@@ -1,5 +1,5 @@
 """Persistent store for items and settings, plus validation."""
-# Integration version: 1.0.10
+# Integration version: 1.0.12
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -244,8 +244,14 @@ def normalize_item(raw: dict[str, Any], existing: dict[str, Any] | None, order: 
         }
 
     if kind == "floater":
+        wait = raw.get("wait_offscreen") if isinstance(raw.get("wait_offscreen"), dict) else {}
         item.update(
             {
+                # How long a character stays off the screen after each pass before it comes back. 0 = straight back.
+                "wait_offscreen": {
+                    "value": _num(wait.get("value"), 0, 0, 100000),
+                    "unit": _choice(wait.get("unit"), ("seconds", "minutes"), "seconds"),
+                },
                 "path": _choice(raw.get("path"), PATHS, "bottom_straight"),
                 "speed": _num(raw.get("speed"), 80, 5, 600),
                 "direction": _choice(raw.get("direction"), DIRECTIONS, "both"),
